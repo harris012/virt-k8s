@@ -16,7 +16,12 @@
 - [x] Add extraKernelArgs to talos config for better performance.
 
 Bugs
+
 - [ ] Nextcloud fsgroup is causing issues in helmchart, need to investigate further.
 - [ ] Opencloud restore not fully restoring saved data.
 - [x] Fix scale to zero interceptor.
 - [ ] Fix monthly release pipeline.
+
+### cluster redeployment with upgrades
+
+- [ ] redeploy cluster with keda and fluxCD upgrades.
