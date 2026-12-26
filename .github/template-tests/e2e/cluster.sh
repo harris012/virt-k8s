@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2016
 # Full-fidelity bootstrap e2e: takes maintenance-mode Talos VMs, discovers
 # their hardware the same way the README instructs users to, writes a
 # cluster.toml from the discovered facts, and runs the template's real
@@ -95,7 +96,7 @@ start_local_git_server() {
     deadline=$((SECONDS + 60))
     until git ls-remote "$GIT_PUSH_URL" >/dev/null 2>&1; do
         if (( SECONDS >= deadline )); then
-            just log fatal "Soft Serve is not reachable"
+            mise run //:log fatal "Soft Serve is not reachable"
         fi
         sleep 1
     done
@@ -152,15 +153,15 @@ for ip in "${NODES[@]}"; do
 done
 
 echo "==> configure"
-just init
-just configure
+mise run init
+mise run configure
 
 # Flux's FluxInstance only reports Ready once its Git sync succeeds, so the
 # rendered kubernetes/ tree is committed to a bare repo and served to the
 # cluster — the same push-then-bootstrap flow the README walks users through.
 echo "==> publishing rendered repo"
 mkdir -p "$STATE/gitwork"
-cp -r kubernetes "$STATE/gitwork/"
+cp -R kubernetes "$STATE/gitwork/"
 git -C "$STATE/gitwork" init --quiet --initial-branch main
 git -C "$STATE/gitwork" add --all
 git -C "$STATE/gitwork" -c user.name=e2e -c user.email=e2e@cluster.local \
@@ -186,21 +187,21 @@ foundation() {
 deadline=$((SECONDS + 60))
 until git ls-remote "http://$GIT_HOST:$GIT_PORT/repo.git" >/dev/null 2>&1; do
     if (( SECONDS >= deadline )); then
-        just log fatal "Rendered repository server is not reachable"
+        mise run //:log fatal "Rendered repository server is not reachable"
     fi
     sleep 1
 done
 echo "==> bootstrap talos"
-just bootstrap talos
+mise run //bootstrap:talos
 
 echo "==> bootstrap apps"
-just bootstrap apps
+mise run //bootstrap:apps
 assert_cluster_health
 
 echo "==> asserting bootstrap idempotency"
-just configure
-just bootstrap talos
-just bootstrap apps
+mise run configure
+mise run //bootstrap:talos
+mise run //bootstrap:apps
 assert_cluster_health
 }
 
@@ -224,12 +225,13 @@ test "$(kubectl get secret e2e-sops --namespace default \
 
 networking() {
 echo "==> asserting pod networking and DNS"
-export E2E_CONTROLPLANE_NODE="$(kubectl get nodes \
+E2E_CONTROLPLANE_NODE="$(kubectl get nodes \
     --selector=node-role.kubernetes.io/control-plane \
     --output jsonpath='{.items[0].metadata.name}')"
-export E2E_WORKER_NODE="$(kubectl get nodes \
+E2E_WORKER_NODE="$(kubectl get nodes \
     --selector='!node-role.kubernetes.io/control-plane' \
     --output jsonpath='{.items[0].metadata.name}')"
+export E2E_CONTROLPLANE_NODE E2E_WORKER_NODE
 NETWORK_CONFIG="$STATE/network.yaml"
 envsubst '${E2E_CONTROLPLANE_NODE} ${E2E_WORKER_NODE}' \
     < "$E2E_DIR/network.yaml.tmpl" > "$NETWORK_CONFIG"
@@ -249,7 +251,7 @@ deadline=$((SECONDS + 60))
 while kubectl exec --namespace default e2e-network-client -- \
     /agnhost connect --timeout=2s "$SERVER_IP:8080" &>/dev/null; do
     if (( SECONDS >= deadline )); then
-        just log fatal "CiliumNetworkPolicy did not block pod traffic"
+        mise run //:log fatal "CiliumNetworkPolicy did not block pod traffic"
     fi
     sleep 2
 done
@@ -258,7 +260,7 @@ deadline=$((SECONDS + 60))
 until kubectl exec --namespace default e2e-network-client -- \
     /agnhost connect --timeout=2s "$SERVER_IP:8080" &>/dev/null; do
     if (( SECONDS >= deadline )); then
-        just log fatal "Pod traffic did not recover after removing CiliumNetworkPolicy"
+        mise run //:log fatal "Pod traffic did not recover after removing CiliumNetworkPolicy"
     fi
     sleep 2
 done
