@@ -1,0 +1,124 @@
+# Template tasks run from the repository root, where cluster.toml and the
+# rendered directories live.
+[task_config]
+dir = "{{ config_root }}/.."
+
+[tasks.configure]
+description = "Render and validate configuration files"
+run = [
+  { task = ":render" },
+  { task = ":encrypt-secrets" },
+  { task = ":validate-kubernetes" },
+  { task = ":validate-talos" },
+]
+
+[tasks.init]
+description = "Initialize configuration files (cluster.toml, age key, deploy key, webhook token)"
+run = '''
+[ -f cluster.toml ]           || cp cluster.sample.toml cluster.toml
+[ -f "$SOPS_AGE_KEY_FILE" ]   || age-keygen -pq --output "$SOPS_AGE_KEY_FILE"
+[ -f deploy.key ]             || ssh-keygen -t ed25519 -C "deploy-key" -f deploy.key -q -P ""
+[ -f flux-webhook-token.txt ] || openssl rand -hex 16 > flux-webhook-token.txt
+'''
+
+# Editors resolve the #:schema directive in cluster.toml against this file;
+# the validator tests fail when it drifts from the pydantic model.
+[tasks.schema]
+description = "Regenerate the cluster.toml JSON Schema from the validator"
+run = '''
+uv run --quiet --locked --no-dev template/scripts/validate.py --schema > cluster.schema.json
+oxfmt cluster.schema.json > /dev/null
+'''
+
+[tasks.reset]
+description = "Remove rendered files (bootstrap/, kubernetes/, talos/, .sops.yaml)"
+confirm = { message = "Remove all templated files and directories, continue?", default = "no" }
+run = "rm -rf bootstrap kubernetes talos .sops.yaml"
+
+# Nothing is moved unless every file is present, so a failed run leaves the
+# tree whole.
+[tasks.tidy]
+description = "Archive all template tooling under .private/<ts>/ (one-way, run after configure works)"
+confirm = { message = "All template related config will be archived, continue?", default = "no" }
+run = '''
+files=(
+    makejinja.toml
+    .mise/conf.d/template.toml
+    cluster.schema.json
+    cluster.toml
+    cluster.sample.toml
+    pyproject.toml
+    uv.lock
+)
+test -d template
+test -d .github/template-tests
+for file in "${files[@]}"; do
+    test -f "$file"
+done
+test -f .renovaterc.json5
+compgen -G ".github/workflows/template-*.yaml" > /dev/null
+# Drop the optional .j2 suffix groups from the Renovate file patterns.
+perl -pi -e 's/\(\?:\\\\\.j2\)\?//g' .renovaterc.json5
+TIDY_FOLDER=".private/$(date +%s)"
+mkdir -p "$TIDY_FOLDER"
+rm -rf .github/template-tests .github/workflows/template-*.yaml
+mv template "${files[@]}" "$TIDY_FOLDER/"
+rmdir .mise/conf.d 2>/dev/null || true
+rm -rf .venv
+'''
+
+[tasks.encrypt-secrets]
+hide = true
+run = '''
+find bootstrap kubernetes talos -type f -name '*.sops.*' -print0 \
+    | while IFS= read -r -d '' f; do
+        if ! status="$(sops filestatus "$f" | jq -r '.encrypted')"; then
+            mise run //:log fatal "could not read encryption status" file "$f"
+        fi
+        case "$status" in
+            false) sops encrypt --in-place "$f" ;;
+            true)  : ;;
+            *)     mise run //:log fatal "could not determine encryption status" file "$f" ;;
+        esac
+    done
+'''
+
+[tasks.render]
+hide = true
+env = { PYTHONDONTWRITEBYTECODE = "1" }
+run = "uv run --locked --no-dev makejinja"
+
+# Renders every bootstrap chart with the rendered values, catching chart or
+# values drift that dry runs cannot; needs network access to pull charts.
+[tasks.test-helmfile]
+description = "Render the bootstrap helmfile charts against the rendered values"
+run = '''
+helmfile --file bootstrap/helmfile/apps.yaml template --quiet > /dev/null
+mise run //:log info "bootstrap charts rendered cleanly"
+'''
+
+[tasks.validate-kubernetes]
+hide = true
+run = "bash template/resources/kubeconform.sh kubernetes"
+
+# Rendering needs the secrets bundle; topf generates and sops-encrypts one
+# on first run (--confirm=false so it never prompts mid-pipeline). topf only
+# merges patches, so talosctl checks the result offline; it reads no
+# talosconfig and contacts no node.
+[tasks.validate-talos]
+hide = true
+dir = "{{ config_root }}/../talos"
+run = '''
+# The rendered machine configs hold the cluster CA keys in plain text.
+out="$(mktemp -d)"
+trap 'rm -rf "$out"' EXIT
+topf render --confirm=false --output "$out" >/dev/null
+if ! sops filestatus secrets.sops.yaml | jq --exit-status '.encrypted == true' >/dev/null; then
+    mise run //:log fatal "Talos secrets bundle is not encrypted"
+fi
+for config in "$out"/*.yaml; do
+    if ! talosctl validate --mode metal --strict --config "$config" >/dev/null; then
+        mise run //:log fatal "Invalid Talos machine config" node "$(basename "$config" .yaml)"
+    fi
+done
+'''

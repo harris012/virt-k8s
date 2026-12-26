@@ -1,0 +1,10 @@
+---
+apiVersion: tuppr.home-operations.com/v1alpha1
+kind: TalosUpgrade
+metadata:
+  name: talos
+spec:
+  talos:
+    # Keep in sync with talosVersion in talos/topf.yaml
+    # renovate: datasource=github-releases depName=siderolabs/talos
+    version: v1.14.8
