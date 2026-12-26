@@ -22,6 +22,9 @@ spec:
             limits:
               memory: 1Gi
       envoyService:
+        # Cilium serves the LoadBalancer IP itself; NodePorts would only open
+        # the gateways on every node address.
+        allocateLoadBalancerNodePorts: false
         externalTrafficPolicy: Cluster
   shutdown:
     drainTimeout: 180s
@@ -123,7 +126,9 @@ spec:
     numRetries: 2
     retryOn:
       triggers:
-        - reset
+        - connect-failure
+        - refused-stream
+        - reset-before-request
   targetSelectors:
     - group: gateway.networking.k8s.io
       kind: Gateway
