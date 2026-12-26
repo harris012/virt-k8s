@@ -144,6 +144,7 @@ See `docs/storage_benchmarks.md` for detailed fio/kbench benchmark data.
 ## Docs
 
 - `docs/useful_commands.md` — kubectl, flux, talosctl cheat sheet, PostgreSQL restore, network debug
+- `docs/upstream-sync-testing.md` — test, apply the Talos change, merge and verify the upstream template sync
 - `docs/volsync-restore.md` — step-by-step PVC restore workflow (10 steps, critical ordering)
 - `docs/storage_benchmarks.md` — fio + kbench results for ZFS, Mayastor, Ceph RBD, CephFS
 
