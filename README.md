@@ -119,7 +119,7 @@ There are **5 stages** outlined below for completing this project, make sure you
 1. Generate the config files from the sample files:
 
     ```sh
-    just init
+    mise run init
     ```
 
 2. Fill out the `cluster.toml` configuration file using the comments in it as a guide. Editors with TOML schema support (VS Code's Even Better TOML, taplo in Neovim) pick up the `#:schema` directive at the top of the file and provide completion and inline validation.
@@ -127,7 +127,7 @@ There are **5 stages** outlined below for completing this project, make sure you
 3. Template out the kubernetes and talos configuration files, if any issues come up be sure to read the error and adjust your config files accordingly.
 
     ```sh
-    just configure
+    mise run configure
     ```
 
 4. Push your changes to git:
@@ -151,13 +151,13 @@ There are **5 stages** outlined below for completing this project, make sure you
 1. Install Talos:
 
     ```sh
-    just bootstrap:talos
+    mise run //bootstrap:talos
     ```
 
 2. Install cilium, coredns, spegel, flux and sync the cluster to the repository state:
 
     ```sh
-    just bootstrap apps
+    mise run //bootstrap:apps
     ```
 
 3. Watch the rollout of your cluster happen:
@@ -178,7 +178,7 @@ There are **5 stages** outlined below for completing this project, make sure you
 
 2. Check the status of Flux and if the Flux resources are up-to-date and in a ready state:
 
-    📍 _Run `just reconcile` to force Flux to sync your Git repository state_
+    📍 _Run `mise run //kubernetes:reconcile` to force Flux to sync your Git repository state_
 
     ```sh
     flux check
@@ -259,39 +259,45 @@ By default Flux will periodically check your git repository for changes. In orde
 There might be a situation where you want to destroy your Kubernetes cluster. The following command will reset your nodes back to maintenance mode.
 
 ```sh
-just talos:reset
+mise run //talos:reset
 ```
 
 ## 🛠️ Talos and Kubernetes Maintenance
 
 ### ⚙️ Updating Talos node configuration
 
+> [!WARNING]
+> **Do not re-run `//bootstrap:talos` or `//bootstrap:apps` to roll out configuration changes.** Bootstrap is for the initial install only. Use the tasks below, which show a diff and ask before applying.
+
+Machine configs are assembled by [topf](https://github.com/postfinance/topf) from the patches in `talos/all/`, `talos/control-plane/` and `talos/node/<name>/`. To add your own settings, drop a strategic merge patch (a Talos config document) into the matching directory.
+
 > [!TIP]
-> Ensure you have updated `talconfig.yaml` and any patches with your updated configuration. In some cases you **not only need to apply the configuration but also upgrade talos** to apply new configuration.
+> In some cases you **not only need to apply the configuration but also upgrade Talos** to apply new configuration.
 
 ```sh
-# (Re)generate the Talos config
-just talos:generate-config
-# Apply the config to the node
-just talos:apply-node IP=? MODE=?
-# e.g. just talos:apply-node IP=10.10.10.10 MODE=auto
+# Take an etcd snapshot first (saved to .private/etcd/)
+mise run //talos:etcd-snapshot
+# Show what would change
+mise run //talos:diff
+# Apply the config to one node (MODE: auto, reboot, no-reboot, staged or try)
+mise run //talos:apply-node <node> [mode]
+# e.g. mise run //talos:apply-node bravo no-reboot
 ```
 
 ### ⬆️ Updating Talos and Kubernetes versions
 
 > [!TIP]
-> Ensure the `talosVersion` and `kubernetesVersion` in `talenv.yaml` are up-to-date with the version you wish to upgrade to.
+> Ensure `talosVersion` and `kubernetesVersion` in `talos/topf.yaml` (and the control-plane/kubelet image tags in `talos/`) are up-to-date with the version you wish to upgrade to. The `TalosUpgrade` and `KubernetesUpgrade` resources in `kubernetes/apps/tuppr-system/tuppr/upgrades/` must carry the same versions, since tuppr applies them automatically.
 
 ```sh
 # Upgrade node to a newer Talos version
-just talos:upgrade-node IP=?
-# e.g. just talos:upgrade-node IP=10.10.10.10
+mise run //talos:upgrade-node <node>
+# e.g. mise run //talos:upgrade-node alpha
 ```
 
 ```sh
 # Upgrade cluster to a newer Kubernetes version
-just talos:upgrade-k8s
-# e.g. just talos:upgrade-k8s
+mise run //talos:upgrade-k8s
 ```
 
 ### ➕ Adding a node to your cluster
@@ -309,17 +315,14 @@ You don't need to re-bootstrap the cluster to add new nodes. Follow these steps:
     talosctl get links -n <ip> --insecure
     ```
 
-3. **Update the configuration**: Read the documentation for [talhelper](https://budimanjojo.github.io/talhelper/latest/) and extend the `talconfig.yaml` file manually with the new node information (including the disk and MAC address from step 2).
+3. **Update the configuration**: Add the new node (host, ip, role, schematicId and the disk and MAC address from step 2) to `talos/topf.yaml`.
 
-4. **Generate and apply the configuration**:
+4. **Preview and apply the configuration**:
 
     ```sh
-    # Render your talosconfig based on the talconfig.yaml file
-    just talos:generate-config
-
-    # Apply the configuration to the node
-    just talos:apply-node IP=?
-    # e.g. just talos:apply-node IP=10.10.10.10
+    mise run //talos:diff
+    mise run //talos:apply-node <node>
+    # e.g. mise run //talos:apply-node delta
     ```
 
 The node should join the cluster automatically and workloads will be scheduled once they report as ready.
@@ -338,7 +341,7 @@ Below is a general guide on trying to debug an issue with a resource or applicat
 
 1. Check if the Flux resources are up-to-date and in a ready state:
 
-    📍 _Run `just reconcile` to force Flux to sync your Git repository state_
+    📍 _Run `mise run //kubernetes:reconcile` to force Flux to sync your Git repository state_
 
     ```sh
     flux get sources git -A
@@ -374,12 +377,12 @@ Resolving problems that you have could take some tweaking of your YAML manifests
 
 ## 🧹 Tidy up
 
-Once your cluster is fully configured and you no longer need to run `just configure`, it's a good idea to clean up the repository by removing the [templates](./templates) directory and any files related to the templating process. This will help eliminate unnecessary clutter from the upstream template repository and resolve any "duplicate registry" warnings from Renovate.
+Once your cluster is fully configured and you no longer need to run `mise run configure`, it's a good idea to clean up the repository by removing the [templates](./templates) directory and any files related to the templating process. This will help eliminate unnecessary clutter from the upstream template repository and resolve any "duplicate registry" warnings from Renovate.
 
 1. Tidy up your repository:
 
     ```sh
-    just template:tidy
+    mise run //template:tidy
     ```
 
 2. Push your changes to git:
