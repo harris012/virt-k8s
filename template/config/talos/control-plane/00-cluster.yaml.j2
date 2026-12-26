@@ -66,3 +66,12 @@ config:
                 topologyKey: kubernetes.io/hostname
                 whenUnsatisfiable: ScheduleAnyway
 image: registry.k8s.io/kube-scheduler:v1.37.1
+---
+# tuppr upgrades Talos and Kubernetes over the Talos API. Talos accepts this
+# document on control-plane nodes only.
+apiVersion: v1alpha1
+kind: KubeTalosAPIAccessConfig
+allowedRoles:
+  - os:admin
+allowedKubernetesNamespaces:
+  - tuppr-system
