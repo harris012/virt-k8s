@@ -8,13 +8,9 @@ spec:
   chart:
     kind: OCIRepository
     spec:
-      interval: 15m
-      layerSelector:
-        mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
-        operation: copy
-      ref:
-        tag: v1.20.7
       url: oci://ghcr.io/rook/rook-ceph
+      ref:
+        tag: 1.21.5
   interval: 1h
   values:
     csi:
@@ -29,8 +25,8 @@ spec:
       repository: ghcr.io/rook/ceph
     monitoring:
       enabled: true
+    obcAllowAdditionalConfigFields: maxObjects,maxSize,bucketLifecycle,bucketMaxSize
     resources:
       requests:
         cpu: 100m # unchangable
         memory: 128Mi # unchangable
-      limits: {}
