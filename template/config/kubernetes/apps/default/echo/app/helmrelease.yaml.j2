@@ -4,14 +4,17 @@ kind: HelmRelease
 metadata:
   name: echo
 spec:
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: echo
+    spec:
+      url: oci://ghcr.io/home-operations/charts/echo
+      ref:
+        tag: 0.2.7
   interval: 1h
   values:
-    replicaCount: #{ 2 if nodes | length > 1 else 1 }#
+    replicaCount: #{ replicas }#
     config:
-      kubernetes: true
+      commandsEnabled: false
       trustedProxies:
         - "#{ kubernetes.pod_cidr }#"
     httpRoute:
@@ -19,7 +22,7 @@ spec:
       hostnames:
         - "{{ .Release.Name }}.${SECRET_DOMAIN}"
       parentRefs:
-        - name: envoy-#{ 'external' if ingress.mode != 'none' else 'internal' }#
+        - name: envoy-#{ 'external' if gateways.external else 'internal' }#
           namespace: network
     monitoring:
       serviceMonitor:
