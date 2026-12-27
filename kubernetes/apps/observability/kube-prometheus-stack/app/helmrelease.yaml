@@ -5,9 +5,16 @@ kind: HelmRelease
 metadata:
   name: kube-prometheus-stack
 spec:
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: kube-prometheus-stack
+    spec:
+      interval: 15m
+      layerSelector:
+        mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
+        operation: copy
+      ref:
+        tag: 96.9.5
+      url: oci://ghcr.io/prometheus-community/charts/kube-prometheus-stack
   interval: 1h
   values:
     cleanPrometheusOperatorObjectNames: true

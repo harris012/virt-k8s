@@ -4,9 +4,16 @@ kind: HelmRelease
 metadata:
   name: tailscale-operator
 spec:
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: tailscale-operator
+    spec:
+      interval: 15m
+      layerSelector:
+        mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
+        operation: copy
+      ref:
+        tag: 1.106.6
+      url: oci://ghcr.io/home-operations/charts-mirror/tailscale-operator
   interval: 1h
   values:
     oauthSecretVolume:

@@ -5,15 +5,22 @@ kind: HelmRelease
 metadata:
   name: keda-add-ons-http
 spec:
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: keda-add-ons-http
+    spec:
+      interval: 15m
+      layerSelector:
+        mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
+        operation: copy
+      ref:
+        tag: 0.16.0
+      url: oci://ghcr.io/home-operations/charts-mirror/keda-add-ons-http
   interval: 1h
   install:
     crds: CreateReplace
   upgrade:
     crds: CreateReplace
-  values:  # https://github.com/kedacore/charts/tree/main/http-add-on#configuration
+  values: # https://github.com/kedacore/charts/tree/main/http-add-on#configuration
     interceptor:
       pullPolicy: IfNotPresent
       replicas:

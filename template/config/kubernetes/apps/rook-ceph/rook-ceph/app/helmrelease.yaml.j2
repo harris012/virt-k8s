@@ -5,9 +5,16 @@ kind: HelmRelease
 metadata:
   name: rook-ceph
 spec:
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: rook-ceph
+    spec:
+      interval: 15m
+      layerSelector:
+        mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
+        operation: copy
+      ref:
+        tag: v1.20.7
+      url: oci://ghcr.io/rook/rook-ceph
   interval: 1h
   values:
     csi:

@@ -7,9 +7,16 @@ metadata:
 spec:
   timeout: 15m
   interval: 30m
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: nextcloud
+    spec:
+      interval: 5m
+      layerSelector:
+        mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
+        operation: copy
+      ref:
+        tag: 9.4.7
+      url: oci://ghcr.io/nextcloud/helm/nextcloud
 
   values:
     image:
