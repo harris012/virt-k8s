@@ -26,13 +26,9 @@ spec:
               memory: 212Mi
             limits:
               memory: 1Gi
-      envoyPDB:
-        maxUnavailable: 1
       envoyService:
-        type: LoadBalancer
+        externalTrafficPolicy: Local
         loadBalancerClass: tailscale
-        annotations:
-          tailscale.com/hostname: ts-envoy-gw
   shutdown:
     drainTimeout: 180s
   telemetry:
@@ -65,16 +61,15 @@ apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:
   name: envoy-tailscale
-  namespace: network
   annotations:
     external-dns.kubernetes.io/target: internal.${SECRET_DOMAIN}
 spec:
   gatewayClassName: envoy-tailscale
-  # infrastructure:
-  #   annotations:
-  #     tailscale.com/hostname: ts-envoy-gw
-  # tailscale.com/proxy-group: ingress-proxy
-  #   labels: {}
+  infrastructure:
+    annotations:
+      tailscale.com/hostname: ts-envoy-gw
+      tailscale.com/proxy-group: ingress-proxy
+    labels: {}
   listeners:
     - name: http
       protocol: HTTP

@@ -14,7 +14,7 @@ spec:
   values:
     replicaCount: 1
     config:
-      kubernetes: true
+      commandsEnabled: false
       trustedProxies:
         - "10.42.0.0/16"
     httpRoute:
@@ -22,7 +22,7 @@ spec:
       hostnames:
         - "{{ .Release.Name }}.${SECRET_DOMAIN}"
       parentRefs:
-        - name: envoy-internal
+        - name: envoy-external
           namespace: network
     monitoring:
       serviceMonitor:

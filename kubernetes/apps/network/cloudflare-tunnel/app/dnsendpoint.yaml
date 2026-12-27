@@ -5,6 +5,6 @@ metadata:
   name: cloudflare-tunnel
 spec:
   endpoints:
-    - dnsName: "external.${SECRET_DOMAIN}"
+    - dnsName: "external.harissaeed.com"
       recordType: CNAME
       targets: ["48a79a80-a542-4ef5-ada4-1a85adfa8d03.cfargotunnel.com"]
