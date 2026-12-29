@@ -4,20 +4,20 @@ metadata:
   name: sops-age
   namespace: flux-system
 stringData:
-  age.agekey: ENC[AES256_GCM,data:g5u3J4+rvVBjjxKaRL8o7gloVT13XmOoGmEzGAtk7EzJwnsx66H/NfqcvOVCJCq1y9DwFWl4+oJdE8TV9R7htY//r2uYon3eUKI=,iv:0J/ob27ZPHs153Fd42wDUPzi85L6AJ1CsBLmdQYmryg=,tag:/ioclGU8lhtLWZzwUCBWnw==,type:str]
+  age.agekey: ENC[AES256_GCM,data:muuK/4ZjDcLlyW11RYv+//pwAoSui8XVEa7Yxlsrf1aajEUHDHwPx/PjerDX9bbQs/2t+fMO6H2QgZOC9riO0HmXCFzxip1Ui4E=,iv:Mf+h9Gs7fJtbkfbIUnJy0Ebt/HdeYlP3kXPcDf90ZJU=,tag:iSBFZ+WJrjTw0XL8Bd2DPw==,type:str]
 sops:
   age:
     - enc: |
         -----BEGIN AGE ENCRYPTED FILE-----
-        YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBUOTlrNTZBTEVFNittYmk5
-        QlgySHpKTDczdGtRcVpNaDluQTdwRUw3YUZZCjVoOS9GclVzVU9OcVNVZGJWZk0x
-        Vm9JTTgyK2RDWDl4UlJhSWc5UVRVbGMKLS0tIHpSV1VPNjEzVVNaUnBXdXFFYXZB
-        cnkzNDF0UGd6T1hGVzIyTUJxTUVaNFEKSnxe14yMWDscFtAsdXEzXTXIVDDI/2oD
-        88YXoEnyvba9SM+qHhVFWT7BkVyjdcDK7WzEc9Azo4X+rNg905QW7Q==
+        YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBvbnNwWTd5ZXBiOWdnTkd5
+        dzVSQzYrMXBweVJReGh2WDZMcUY2TlNBd0FrCkRTU2ZNWWl2dVlDUWNzakFTb1dh
+        ZUY4clhmbE9LOHdxQnZNbkpmNmJFUTQKLS0tIEpBWTlCYzNzWWdsckpsYWZFZkkv
+        SXdXMzFwWG5zWUNSM3FuUFlkZXFFWkEKep6TWxCF8SczYF2pZeHkeOa3JwYyDV4j
+        9t+Lo0963p7wpref+5qzR5eivBSxl6FxsUyJPI7Er1tJtp1Oi6RI9A==
         -----END AGE ENCRYPTED FILE-----
       recipient: age1qqmn3056l9z5v4z6c74nkvlrz43ndufqk6q6w900qmtku9t0g98s77hw7h
   encrypted_regex: ^(data|stringData)$
-  lastmodified: "2026-12-29T17:17:46Z"
-  mac: ENC[AES256_GCM,data:eS+/o4ClhAC1RUcILpZ+4+7x27pKer3JA2N1nluYg9HsDCr3cn6tdBpKPWn6jkk6nlX92Iaa7CKdB/noPg0sSJaDkt74HK1fxGqYs/TLLAD+Xs1HUzm1r3th8QMWeT7StLC+IGoVUDY0ZPWoNMbbmeCBu0Q5zFSZSI6LPJIfj6U=,iv:HF8iDf5k2Wo5it8VLgmVe54NHtic4gvSvdnV/TUk3cU=,tag:2zU8iAHuKRNaMRxsVgNwCA==,type:str]
+  lastmodified: "2026-12-29T21:17:20Z"
+  mac: ENC[AES256_GCM,data:jN/ljpkiwokMvQpEEO7oAXl+68nUSXXB7zxTXxUrtushyIt2QwrK46yB5r0Jl36DDzett94f3yrPqlnwix7a+b1uPqtWRf6PXHw4dXdaFI3EJGknRWmVh+1GflI0CvrYoczCx5NYGsn+HjZ8x7Y370I0izp5jqcJoQ9eBfEWilM=,iv:UFeM5QkLA5M3G25L0hzwbjpT6Gh9KvdjdhabSxaP1xY=,tag:KdN4iaaRYL1yZNz3bh1big==,type:str]
   mac_only_encrypted: true
   version: 3.13.3
