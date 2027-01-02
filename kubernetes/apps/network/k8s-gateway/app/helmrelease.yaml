@@ -13,9 +13,11 @@ spec:
         operation: copy
       ref:
         tag: 3.7.4
-      url: oci://codeberg.org/k8s-gateway/charts/k8s-gateway
+      url: oci://codefloe.com/k8s-gateway/charts/k8s-gateway
   interval: 1h
   values:
+    image:
+      registry: codefloe.com
     fullnameOverride: k8s-gateway
     domain: "${SECRET_DOMAIN}"
     ttl: 1
